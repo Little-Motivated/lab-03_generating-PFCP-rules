@@ -1,0 +1,96 @@
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+#include <cmath>
+#include <expected>
+#include <stdexcept>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace input
+{
+
+struct bitrate
+{
+    uint64_t ul;
+    uint64_t dl;
+};
+
+struct f_teid
+{
+    uint32_t teid;
+    std::string ipAddress;
+};
+
+struct ue_profile
+{
+    std::string dnn;
+    bitrate subscribedSessAmbr;
+    uint8_t suscribedSessFiveQi;
+    std::optional<std::string> staticIpAddress; 
+};
+
+struct up_info
+{
+    f_teid upFteid;
+    std::optional<std::string> ueIpAddress;
+};
+
+struct sess_rule
+{
+    bitrate authSessionAmbr;
+    uint8_t authSessFiveQi;
+};
+
+struct pcc_rule
+{
+    std::string pccRuleId;
+    std::vector<std::string> flowInformation;
+    std::string qosId;
+    std::string chgId;
+};
+
+struct qos_flow
+{
+    std::string qosId;
+    uint8_t qfi;
+    std::optional<uint8_t> fiveQi;
+    std::optional<bitrate> mbr;
+    std::optional<bitrate> gbr;
+
+    // keep qos flow data, not qosData directly! see explanation in .doc
+    std::vector<pcc_rule> pccRules;
+};
+
+struct charging_info
+{
+    enum class trigger_e : uint8_t
+    {
+        QUOTA_EXHAUSTED,
+        QUOTA_THRESHOLD,
+    };
+
+    std::string chgId;
+    uint32_t rgId;
+    std::optional<uint64_t> quota;
+    std::optional<uint64_t> threshold;
+    trigger_e trigger;
+};
+
+struct pdu_session_info
+{
+    // common info
+    ue_profile ueProfile;
+    std::optional<f_teid> gnbInfo;
+    std::optional<up_info> upInfo;
+
+    // pcc info
+    std::optional<sess_rule> sessRule;
+    std::vector<qos_flow> qosFlows;
+    std::vector<charging_info> chgInfos;
+};
+
+} // namespace input

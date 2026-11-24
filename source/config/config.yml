@@ -1,0 +1,228 @@
+PduSessionData:
+  type: object
+  required:
+    - smData
+  properties:
+    smData:
+      description: user profile from UDM
+      $ref: '#/SmData'
+    smPolicyDecision:
+      description: policy, charging and qos data from PCF
+      $ref: '#/SmPolicyDecision'
+    multipleUnitInfo:
+      description: charging info for online RGs (if any)
+      $ref: '#/MultipleUnitInfo'
+    uplaneInfo:
+      description: user plane tunnel info from UPF
+      $ref: '#/UplaneInfo'
+    gnbInfo:
+      description: gnb tunnel info from gNB
+      $ref: '#/GnbInfo'
+
+SmData:
+  type: object
+  required:
+    - dnn
+    - qosProfile
+    - sessionAmbr
+  properties:
+    dnn:
+      type: string
+      description: destination DNN (network instance)
+    qosProfile:
+      $ref: '#/QosFlowParams'
+    sessionAmbr:
+      $ref: '#/Ambr'
+    staticIpAddress:
+      $ref: '#/Ipv4Addr'
+
+SmPolicyDecision:
+  type: object
+  properties:
+    sessRule:
+      $ref: '#/SessionRule'
+    pccRules:
+      type: array
+      items:
+        $ref: '#/PccRule'
+      minItems: 1
+      maxItems: 10
+    qosDecs:
+      type: array
+      items:
+        $ref: '#/QosData'
+      minItems: 1
+      maxItems: 5
+    chgDecs:
+      type: array
+      items:
+        $ref: '#/ChargingData'
+      minItems: 1
+      maxItems: 5
+
+SessionRule:
+  type: object
+  properties:
+    authSessAmbr:
+      $ref: '#/Ambr'
+    authDefQos:
+      $ref: '#/QosFlowParams'
+
+PccRule:
+  type: object
+  required:
+    - pccRuleId
+    - precedence
+  properties:
+    pccRuleId:
+      type: string
+    precedence:
+      $ref: '#/Uint8'
+    flowInfos:
+      type: array
+      items:
+        $ref: '#/FlowInformation'
+      minItems: 1
+      maxItems: 5
+    refQosData:
+      type: string
+    refChgData:
+      type: string
+
+QosData:
+  type: object
+  required:
+    - qosId
+  properties:
+    qosId:
+      type: string
+    qosFlowParams:
+      $ref: '#/QosFlowParams'
+    mbr:
+      $ref: '#/Ambr'
+    gbr:
+      $ref: '#/Ambr'
+
+ChargingData:
+  type: object
+  properties:
+    chgId:
+      type: string
+    chgType:
+      type: string
+      enum:
+        - ONLINE
+        - OFFLINE
+    ratingGroup:
+      $ref: '#/Uint32'
+
+MultipleUnitInfo:
+  type: array
+  items:
+      $ref: '#/AuthorizedRgInfo'
+    minItems: 1
+    maxItems: 5
+
+AuthorizedRgInfo:
+  type: object
+  required:
+    - rg
+    - trigger
+  properties:
+    rg:
+      $ref: '#/Uint32'
+    quota:
+      $ref: '#/Uint64'
+    threshold:
+      $ref: '#/Uint64'
+    trigger:
+      type: string
+      enum:
+      - QUOTA_EXHAUSTED
+      - QUOTA_THRESHOLD
+
+UplaneInfo:
+  type: object
+  required:
+    - upfN3Address
+    - upTeid
+  properties:
+    upfN3Address:
+      $ref: '#/Ipv4Addr'
+    upTeid:
+      $ref: '#/Uint32'
+    ueIpAddress:
+      $ref: '#/Ipv4Addr'
+
+GnbInfo:
+  type: object
+  required:
+    - gnbN3Address
+    - gtpTeid
+  properties:
+    gnbN3Address:
+      $ref: '#/Ipv4Addr'
+    gtpTeid:
+      $ref: '#/Uint32'
+
+          
+Ipv4Addr:
+  type: string
+  pattern: '^(([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$'
+  example: '198.51.100.1'
+
+FlowInformation:
+  type: object
+  required:
+    - flowDescription
+  properties:
+    flowDescription:
+      type: string
+    flowDirection:
+      $ref: '#/FlowDirection'
+
+FlowDirection:
+  type: string
+  enum:
+    - DOWNLINK
+    - UPLINK
+    - BIDIRECTIONAL
+  default: 'BIDIRECTIONAL'
+
+Ambr:
+  type: object
+  required:
+    - uplink
+    - downlink
+  properties:
+    uplink:
+      $ref: '#/BitRate'
+    downlink:
+      $ref: '#/BitRate'
+
+BitRate:
+  type: string
+  pattern: '^\d+(\.\d+)? (bps|Kbps|Mbps|Gbps|Tbps)$'
+
+QosFlowParams:
+  type: object
+  required:
+    - 5qi
+  properties:
+    5qi:
+      $ref: '#/Uint8'
+
+Uint8:
+  type: integer
+  minimum: 0
+  maximum: 255
+
+Uint32:
+  type: integer
+  minimum: 0
+  maximum: 4294967295 #(2^32)-1
+
+Uint64:
+  type: integer
+  minimum: 0
+  maximum: 18446744073709551615  #(2^64)-1
