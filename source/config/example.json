@@ -1,6 +1,6 @@
 {
     "smData": {
-       "dnn" : "base",
+        "dnn": "base",
         "qosProfile": {
             "5qi": 10
         },
@@ -12,9 +12,9 @@
     "smPolicyDecision": {
         "sessRule": {
             "sessRuleId": "sess1",
-            "authSessAmbr": { 
-                "uplink": "1 Kbps", 
-                "downlink": "1 Kbps" 
+            "authSessAmbr": {
+                "uplink": "1 Kbps",
+                "downlink": "1 Kbps"
             },
             "authDefQos": {
                 "5qi": 11
@@ -26,15 +26,15 @@
                 "precedence": 50,
                 "flowInfos": [
                     {
-                        "flowDescription":"permit out 17 from 10.0.0.1 5000-7000 to 200.0.2.1",
+                        "flowDescription": "permit out 17 from 10.0.0.1 5000-7000 to 200.0.2.1",
                         "flowDirection": "DOWNLINK"
                     },
                     {
-                        "flowDescription":"permit out 17 from 10.0.0.1 5000-7000 to 200.0.2.1",
+                        "flowDescription": "permit out 17 from 10.0.0.1 5000-7000 to 200.0.2.1",
                         "flowDirection": "UPLINK"
                     }
                 ],
-                "refQosData":"qos1",
+                "refQosData": "qos1",
                 "refChgData": "chg1"
             },
             {
@@ -42,21 +42,21 @@
                 "precedence": 51,
                 "flowInfos": [
                     {
-                        "flowDescription":"permit out 17 from 10.0.0.1 9000-10000 to 200.0.2.2",
+                        "flowDescription": "permit out 17 from 10.0.0.1 9000-10000 to 200.0.2.2",
                         "flowDirection": "DOWNLINK"
                     },
                     {
-                        "flowDescription":"permit out 17 from 10.0.0.1 9000-10000 to 200.0.2.2",
+                        "flowDescription": "permit out 17 from 10.0.0.1 9000-10000 to 200.0.2.2",
                         "flowDirection": "UPLINK"
                     }
                 ],
-                "refQosData":"qos2",
+                "refQosData": "qos2",
                 "refChgData": "chg2"
             },
             {
                 "pccRuleId": "pcc3",
                 "precedence": 70,
-                "refQosData":"qos3",
+                "refQosData": "qos3",
                 "refChgData": "chg3"
             },
             {
@@ -74,31 +74,26 @@
         "qosDecs": [
             {
                 "qosId": "qos1",
-                "qosFlowParams": 
-                {
-                    "5qi" : 8
+                "qosFlowParams": {
+                    "5qi": 8
                 }
             },
             {
                 "qosId": "qos2",
-                "qosFlowParams": 
-                {
-                    "5qi" : 9
+                "qosFlowParams": {
+                    "5qi": 9
                 }
             },
             {
                 "qosId": "qos3",
-                "qosFlowParams": 
-                {
-                    "5qi" : 2
+                "qosFlowParams": {
+                    "5qi": 2
                 },
-                "mbr": 
-                {
+                "mbr": {
                     "uplink": "5 Kbps",
                     "downlink": "5 Kbps"
                 },
-                "gbr":
-                {
+                "gbr": {
                     "uplink": "3 Kbps",
                     "downlink": "3 Kbps"
                 }
@@ -123,28 +118,27 @@
             }
         ]
     },
-    "multipleUnitInfo":
-    [
+    "multipleUnitInfo": [
         {
-            "rg":10,
-            "trigger":"QUOTA_EXHAUSTED",
-            "quota":300
+            "rg": 10,
+            "trigger": "QUOTA_EXHAUSTED",
+            "quota": 300
         },
         {
-            "rg":11,
-            "trigger":"QUOTA_THRESHOLD",
-            "threshold":200
+            "rg": 11,
+            "trigger": "QUOTA_THRESHOLD",
+            "threshold": 200
         },
         {
-            "rg":30,
-            "trigger":"QUOTA_EXHAUSTED",
-            "quota":1000,
-            "threshold":800
+            "rg": 30,
+            "trigger": "QUOTA_EXHAUSTED",
+            "quota": 1000,
+            "threshold": 800
         },
         {
-            "rg":1,
-            "trigger":"QUOTA_THRESHOLD",
-            "threshold":1000
+            "rg": 1,
+            "trigger": "QUOTA_THRESHOLD",
+            "threshold": 1000
         }
     ],
     "uplaneInfo": {

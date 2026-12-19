@@ -2,35 +2,30 @@
 
 #include <string>
 
-namespace output
-{
+namespace output {
 
-struct pdr
-{
+struct pdr {
     // fill PDR data
-    
-    std::string print() const; // to print rule
+
+    std::string print() const;  // to print rule
 };
 
-struct far
-{
+struct far {
     // fill FAR data
-    
-    std::string print() const; // to print rule
+
+    std::string print() const;  // to print rule
 };
 
-struct qer
-{
+struct qer {
     // fill QER data
-    
-    std::string print() const; // to print rule
+
+    std::string print() const;  // to print rule
 };
 
-struct urr
-{
+struct urr {
     // fill QER data
-    
-    std::string print() const; // to print rule
+
+    std::string print() const;  // to print rule
 };
 
-} // namespace output
+}  // namespace output

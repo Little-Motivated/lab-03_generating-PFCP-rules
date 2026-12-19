@@ -1,60 +1,52 @@
 #pragma once
 
 #include <algorithm>
-#include <cstdint>
 #include <cmath>
+#include <cstdint>
 #include <expected>
-#include <stdexcept>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-namespace input
-{
+namespace input {
 
-struct bitrate
-{
-    uint64_t ul;
-    uint64_t dl;
+struct bitrate {
+    uint64_t ul;  // здесь int, в json string
+    uint64_t dl;  // здесь int, в json string
 };
 
-struct f_teid
-{
+struct f_teid {
     uint32_t teid;
     std::string ipAddress;
 };
 
-struct ue_profile
-{
+struct ue_profile {
     std::string dnn;
     bitrate subscribedSessAmbr;
     uint8_t suscribedSessFiveQi;
-    std::optional<std::string> staticIpAddress; 
+    std::optional<std::string> staticIpAddress;
 };
 
-struct up_info
-{
+struct up_info {
     f_teid upFteid;
     std::optional<std::string> ueIpAddress;
 };
 
-struct sess_rule
-{
+struct sess_rule {
     bitrate authSessionAmbr;
     std::optional<uint8_t> authSessFiveQi;
 };
 
-struct pcc_rule
-{
+struct pcc_rule {
     std::string pccRuleId;
     std::vector<std::string> flowInformation;
     std::string qosId;
     std::string chgId;
 };
 
-struct qos_flow
-{
+struct qos_flow {
     std::string qosId;
     uint8_t qfi;
     std::optional<uint8_t> fiveQi;
@@ -65,10 +57,8 @@ struct qos_flow
     std::vector<pcc_rule> pccRules;
 };
 
-struct charging_info
-{
-    enum class trigger_e : uint8_t
-    {
+struct charging_info {
+    enum class trigger_e : uint8_t {
         QUOTA_EXHAUSTED,
         QUOTA_THRESHOLD,
     };
@@ -80,8 +70,7 @@ struct charging_info
     trigger_e trigger;
 };
 
-struct pdu_session_info
-{
+struct pdu_session_info {
     // common info
     ue_profile ueProfile;
     std::optional<f_teid> gnbInfo;
@@ -93,4 +82,4 @@ struct pdu_session_info
     std::vector<charging_info> chgInfos;
 };
 
-} // namespace input
+}  // namespace input

@@ -4,9 +4,8 @@
 
 #include <nlohmann/json.hpp>
 
-namespace input
-{
+namespace input {
 
-std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::json const& json);
+std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::json const &json);
 
-} // namespace input
+}  // namespace input
