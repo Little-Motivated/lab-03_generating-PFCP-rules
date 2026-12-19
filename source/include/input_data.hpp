@@ -44,6 +44,7 @@ struct pcc_rule {
     std::vector<std::string> flowInformation;
     std::string qosId;
     std::string chgId;
+    uint8_t precedence;
 };
 
 struct qos_flow {
@@ -63,6 +64,7 @@ struct charging_info {
         QUOTA_THRESHOLD,
     };
 
+    // chgType
     std::string chgId;
     uint32_t rgId;
     std::optional<uint64_t> quota;

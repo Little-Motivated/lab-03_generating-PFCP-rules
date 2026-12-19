@@ -7,6 +7,15 @@ namespace input {
 
 namespace {
 
+uint8_t get_unique_qfi() {
+    static uint8_t qfi = 0;
+    qfi++;
+    if (qfi == 0) {
+        throw std::runtime_error("Too many qos flows");
+    }
+    return qfi;
+}
+
 void parse_ue_profile(pdu_session_info &info, nlohmann::json const &json) {
     const auto &smData_j = json.at("smData");
     info.ueProfile.dnn = smData_j.at("dnn");
@@ -57,6 +66,7 @@ pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
     pcc.flowInformation = pcc_j.at("flowInfos").get<std::vector<std::string>>();  // map?
 
     pcc.qosId = "default";  // ???????
+    pcc.precedence = pcc_j.at("precedence");
     if (pcc_j.contains("refQosData")) {
         pcc.qosId = pcc_j.at("refQosData");
     }
@@ -83,6 +93,7 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
             flow.pccRules.push_back(parse_pcc_rule(pcc));
         }
     }
+    flow.qfi = get_unique_qfi();
     info.qosFlows.push_back(flow);
 
     for (const auto &qos : qosDecs_j) {
@@ -108,6 +119,7 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
                 flow.pccRules.push_back(parse_pcc_rule(pcc));
             }
         }
+        flow.qfi = get_unique_qfi();
         info.qosFlows.push_back(flow);
     }
 }
@@ -171,6 +183,9 @@ std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::js
     } catch (nlohmann::detail::out_of_range &e) {
         std::cout << e.what() << "\n";
         return std::unexpected("Incorrect config format");
+    } catch (std::runtime_error &e) {
+        // std::cout << e.what() << "\n";
+        return std::unexpected(e.what());
     }
     return info;
 }
