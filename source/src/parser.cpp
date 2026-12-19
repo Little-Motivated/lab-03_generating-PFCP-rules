@@ -43,7 +43,7 @@ void parse_sess_rule(pdu_session_info &info, nlohmann::json const &json) {
 pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
     pcc_rule pcc;
     pcc.pccRuleId = pcc_j.at("pccRuleId");
-    pcc.flowInformation = pcc_j.at("flowInfos").get<std::vector<std::string>>();
+    pcc.flowInformation = pcc_j.at("flowInfos").get<std::vector<std::string>>();  // map?
 
     pcc.qosId = "default";  // ???????
     if (pcc_j.contains("refQosData")) {
@@ -58,6 +58,7 @@ pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
 void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
     const auto &qosDecs_j = json.at("smPolicyDecision").at("qosDecs");
     const auto &pccRules_j = json.at("smPolicyDecision").at("pccRules");
+    // add default pcc rule if empty
 
     qos_flow flow;
     flow.qosId = "default";
@@ -100,6 +101,48 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
     }
 }
 
+void parse_charge_infos(pdu_session_info &info, nlohmann::json const &json) {
+    const auto &chgDecs_j = json.at("chgDecs");  // Not exist?
+    const auto &multipleUnitInfo_j = json.at("multipleUnitInfo");
+
+    char flag;
+    for (const auto &chg : chgDecs_j) {
+        charging_info chg_info;
+        flag = 0;
+        if (chg.contains("chgId")) {
+            chg_info.chgId = chg.at("chgId");
+            flag = 1;
+        }
+        if (!chg.contains("ratingGroup")) {
+            if (flag) {
+                info.chgInfos.push_back(chg_info);
+            }
+            continue;
+        }
+        chg_info.rgId = chg.at("ratingGroup");
+
+        for (const auto &unit : multipleUnitInfo_j) {
+            if (unit.at("rg") == chg_info.rgId) {
+                std::string trigger = unit.at("trigger");
+                if (trigger == "QUOTA_EXHAUSTED") {
+                    chg_info.trigger = charging_info::trigger_e::QUOTA_EXHAUSTED;
+                } else if (trigger == "QUOTA_THRESHOLD") {
+                    chg_info.trigger = charging_info::trigger_e::QUOTA_THRESHOLD;
+                }
+
+                if (unit.contains("quota")) {
+                    chg_info.quota = unit.at("quota").get<uint64_t>();
+                }
+                if (unit.contains("threshold")) {
+                    chg_info.threshold = unit.at("threshold").get<uint64_t>();
+                }
+                break;
+            }
+        }
+        info.chgInfos.push_back(chg_info);
+    }
+}
+
 }  // namespace
 
 // Почему const&?
@@ -111,6 +154,7 @@ std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::js
         parse_gnb_info(info, json);
         parse_sess_rule(info, json);
         parse_qos_flows(info, json);
+        parse_charge_infos(info, json);
     } catch (nlohmann::detail::out_of_range &e) {
         std::cout << e.what() << "\n";
         return std::unexpected("Incorrect config format");
