@@ -42,7 +42,7 @@ struct up_info
 struct sess_rule
 {
     bitrate authSessionAmbr;
-    uint8_t authSessFiveQi;
+    std::optional<uint8_t> authSessFiveQi;
 };
 
 struct pcc_rule
