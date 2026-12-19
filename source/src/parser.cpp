@@ -11,9 +11,49 @@ uint8_t get_unique_qfi() {
     static uint8_t qfi = 0;
     qfi++;
     if (qfi == 0) {
+        fmt::println(stderr, "get_unique_qfi: Too many qos flows");  /////////////
         throw std::runtime_error("Too many qos flows");
     }
     return qfi;
+}
+
+std::optional<uint64_t> bitrate_to_int(const std::string bitrate) {
+    char part = 1;
+    uint64_t value;
+    std::string measure_unit = "";
+    for (const auto &c : bitrate) {
+        if (part == 1) {
+            if (std::isdigit(c)) {
+                value *= 10;
+                value += c - '0';
+            } else if (c == ' ') {
+                part = 2;
+            } else {
+                return std::nullopt;
+            }
+        } else if (part == 2) {
+            if (std::isalpha(c)) {
+                measure_unit += c;
+            } else {
+                return std::nullopt;
+            }
+        }
+    }
+    uint64_t multiply;
+    if (measure_unit == "bps") {
+        multiply = 1ll;
+    } else if (measure_unit == "Kbps") {
+        multiply = 1ll << 10;
+    } else if (measure_unit == "Mbps") {
+        multiply = 1ll << 20;
+    } else if (measure_unit == "Gbps") {
+        multiply = 1ll << 30;
+    } else if (measure_unit == "Tbps") {
+        multiply = 1ll << 40;
+    } else {
+        return std::nullopt;
+    }
+    return value * multiply;
 }
 
 void parse_ue_profile(pdu_session_info &info, nlohmann::json const &json) {
@@ -63,7 +103,7 @@ void parse_sess_rule(pdu_session_info &info, nlohmann::json const &json) {
 pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
     pcc_rule pcc;
     pcc.pccRuleId = pcc_j.at("pccRuleId");
-    pcc.flowInformation = pcc_j.at("flowInfos").get<std::vector<std::string>>();  // map?
+    pcc.flowInformation = pcc_j.at("flowInfos").get<std::map<std::string, std::string>>();  // map?
 
     pcc.qosId = "default";  // ???????
     pcc.precedence = pcc_j.at("precedence");
@@ -103,8 +143,13 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
         }
         if (qos.contains("mbr")) {
             bitrate br;
-            br.ul = qos.at("uplink");
-            br.dl = qos.at("downlink");
+            auto ul = bitrate_to_int(qos.at("uplink"));
+            auto dl = bitrate_to_int(qos.at("downlink"));
+            if (!ul.has_value() || !dl.has_value()) {
+                throw std::runtime_error("Incorrect bitrate format");
+            }
+            br.ul = ul.value();
+            br.dl = dl.value();
             flow.mbr = br;
         }
         if (qos.contains("gbr")) {
