@@ -26,6 +26,17 @@ void parse_gnb_info(pdu_session_info &info, nlohmann::json const &json) {
     info.gnbInfo = data;
 }
 
+void parse_up_info(pdu_session_info &info, nlohmann::json const &json) {
+    const auto &uplaneInfo_j = json.at("uplaneInfo");
+    up_info up;
+    up.upFteid.teid = uplaneInfo_j.at("upTeid").get<uint32_t>();
+    up.upFteid.ipAddress = uplaneInfo_j.at("upfN3Address");
+    if (uplaneInfo_j.contains("ueIpAddress")) {
+        up.ueIpAddress = uplaneInfo_j.at("ueIpAddress");
+    }
+    info.upInfo = up;
+}
+
 void parse_sess_rule(pdu_session_info &info, nlohmann::json const &json) {
     const auto &sessRule_j = json.at("smPolicyDecision").at("sessRule");
     sess_rule data;
@@ -152,6 +163,8 @@ std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::js
     try {
         parse_ue_profile(info, json);
         parse_gnb_info(info, json);
+        parse_up_info(info, json);
+
         parse_sess_rule(info, json);
         parse_qos_flows(info, json);
         parse_charge_infos(info, json);
