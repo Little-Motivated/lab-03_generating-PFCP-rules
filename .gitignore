@@ -1,0 +1,9 @@
+.vscode/
+CMakeFiles/
+
+pfcp-generator
+*.o
+*.cmake
+CMakeCache.txt
+Makefile
+
