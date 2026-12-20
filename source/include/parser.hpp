@@ -2,6 +2,7 @@
 
 #include "input_data.hpp"
 
+#include <fmt/core.h>
 #include <nlohmann/json.hpp>
 
 namespace input {

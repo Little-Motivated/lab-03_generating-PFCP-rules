@@ -19,6 +19,7 @@ std::optional<uint8_t> IdGenerator::getId(std::string ruleId,
         return std::nullopt;
     }
     ids[ruleId] = (++curIds[ruleType]);
+    return ids[ruleId];
 }
 
 std::expected<void, std::string> PfcpRulesGenerator::run(input::pdu_session_info const &info) {
@@ -41,11 +42,12 @@ std::expected<void, std::string> PfcpRulesGenerator::run(input::pdu_session_info
     if (!resUrr.has_value()) {
         return std::unexpected("Unable to generate URR");
     }
+    return {};
 }
 
 std::expected<void, std::string>
 PfcpRulesGenerator::generatePdrs(input::pdu_session_info const &info) {
-    //
+    return {};
 }
 
 std::expected<void, std::string>
@@ -73,6 +75,7 @@ PfcpRulesGenerator::generateFars(input::pdu_session_info const &info) {
 
     m_fars.push_back(farUl);
     m_fars.push_back(farDl);
+    return {};
 }
 
 std::expected<void, std::string>
@@ -103,11 +106,31 @@ PfcpRulesGenerator::generateQers(input::pdu_session_info const &info) {
         qer.qfi = flow.qfi;
         m_qers.push_back(qer);
     }
+    return {};
 }
 
 std::expected<void, std::string>
 PfcpRulesGenerator::generateUrrs(input::pdu_session_info const &info) {
-    // generate URRs here
+    // default???
+    for (const auto &chg : info.chgInfos) {
+        output::urr urr{};
+        auto newId = id_generator.getId(chg.chgId, IdGenerator::rule_type_e::URR);
+        if (!newId.has_value()) {
+            return std::unexpected("Can't generate URR ID");
+        }
+        urr.urrId = newId.value();
+        urr.measurmentMethod = output::measurment_method::VOLUME;
+        if (chg.trigger == input::charging_info::trigger_e::QUOTA_EXHAUSTED) {
+            urr.reportingTriggers = output::reporting_triggers::VOLQU;
+        } else if (chg.trigger == input::charging_info::trigger_e::QUOTA_THRESHOLD) {
+            urr.reportingTriggers = output::reporting_triggers::VOLTH;
+        }
+        urr.volumeQuota = chg.quota;
+        urr.threshold = chg.threshold;
+
+        m_urrs.push_back(urr);
+    }
+    return {};
 }
 
 }  // namespace pfcp

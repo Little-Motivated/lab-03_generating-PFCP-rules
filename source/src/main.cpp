@@ -20,17 +20,19 @@ std::optional<std::string> parse_path_to_config(int argc, char *argv[]) {
 int main(int argc, char **argv) {
     auto const configPath = parse_path_to_config(argc, argv);
     if (!configPath.has_value()) {
-        std::cerr << "Path to config file is not provided" << std::endl;
+        fmt::println(stderr, "[ERROR] Path to config file is not provided");
         return -1;
     }
 
     // read config from file to this string
     std::ifstream config(configPath.value());
     nlohmann::json configJson = nlohmann::json::parse(config);
+    fmt::println("[INFO] Config parsing complete");
 
     auto const pduSessionInfo = input::parse_pdu_session_info(configJson);
     if (!pduSessionInfo.has_value()) {
-        std::cerr << "Error while parsing input config: " << pduSessionInfo.error() << std::endl;
+        fmt::println(stderr, "[ERROR] Error while parsing input config: {}",
+                     pduSessionInfo.error());
         return -1;
     }
 

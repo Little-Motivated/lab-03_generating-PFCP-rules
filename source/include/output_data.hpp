@@ -4,6 +4,9 @@
 
 #include <string>
 
+#include <fmt/format.h>
+#include <fmt/ranges.h>
+
 namespace output {
 
 enum class interface { ACCESS, CORE };
@@ -59,7 +62,8 @@ struct urr {
     uint8_t urrId;
     measurment_method measurmentMethod;
     reporting_triggers reportingTriggers;
-    std::optional<uint32_t> volumeQuota;
+    std::optional<uint64_t> volumeQuota;
+    std::optional<uint64_t> threshold;
 
     std::string print() const;
 };

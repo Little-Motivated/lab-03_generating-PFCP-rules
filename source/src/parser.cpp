@@ -13,7 +13,7 @@ uint8_t get_unique_qfi() {
     static uint8_t qfi = 0;
     qfi++;
     if (qfi == 0) {
-        fmt::println(stderr, "get_unique_qfi: Too many qos flows");  /////////////
+        // fmt::println(stderr, "get_unique_qfi: Too many qos flows");  /////////////
         throw std::runtime_error("Too many qos flows");
     }
     return qfi;
@@ -221,17 +221,27 @@ std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::js
 
     try {
         parse_ue_profile(info, json);
+        fmt::println("[INFO] UE profile processing complete");
+
         parse_gnb_info(info, json);
+        fmt::println("[INFO] gNB info processing complete");
+
         parse_up_info(info, json);
+        fmt::println("[INFO] UP info processing complete");
 
         parse_sess_rule(info, json);
+        fmt::println("[INFO] Sess rule processing complete");
+
         parse_qos_flows(info, json);
+        fmt::println("[INFO] qos flows processing complete");
+
         parse_charge_infos(info, json);
+        fmt::println("[INFO] Charge infos processing complete");
+
     } catch (nlohmann::detail::out_of_range &e) {
-        std::cout << e.what() << "\n";
+        fmt::println(stderr, "[WARN] parse_pdu_session_info: {}", e.what());
         return std::unexpected("Incorrect config format");
     } catch (std::runtime_error &e) {
-        // std::cout << e.what() << "\n";
         return std::unexpected(e.what());
     }
     return info;
