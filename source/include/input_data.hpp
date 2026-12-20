@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <expected>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -31,17 +32,17 @@ struct ue_profile {
 
 struct up_info {
     f_teid upFteid;
-    std::optional<std::string> ueIpAddress;
+    std::optional<std::string> ueIpAddress;  // IP: string -> array<uint8_t, 4>
 };
 
 struct sess_rule {
-    bitrate authSessionAmbr;
+    std::optional<bitrate> authSessionAmbr;
     std::optional<uint8_t> authSessFiveQi;
 };
 
 struct pcc_rule {
     std::string pccRuleId;
-    std::vector<std::string> flowInformation;
+    std::map<std::string, std::string> flowInformation;
     std::string qosId;
     std::string chgId;
     uint8_t precedence;

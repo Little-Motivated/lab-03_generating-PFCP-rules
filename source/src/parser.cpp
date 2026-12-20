@@ -7,6 +7,8 @@ namespace input {
 
 namespace {
 
+const std::string defaultQosId = "defaultQos";  ///////////
+
 uint8_t get_unique_qfi() {
     static uint8_t qfi = 0;
     qfi++;
@@ -90,8 +92,8 @@ void parse_sess_rule(pdu_session_info &info, nlohmann::json const &json) {
     const auto &sessRule_j = json.at("smPolicyDecision").at("sessRule");
     sess_rule data;
     if (sessRule_j.contains("authSessAmbr")) {
-        data.authSessionAmbr.ul = sessRule_j.at("authSessAmbr").at("uplink");
-        data.authSessionAmbr.dl = sessRule_j.at("authSessAmbr").at("downlink");
+        data.authSessionAmbr->ul = sessRule_j.at("authSessAmbr").at("uplink");
+        data.authSessionAmbr->dl = sessRule_j.at("authSessAmbr").at("downlink");
         info.sessRule = data;
     }
     if (sessRule_j.contains("authDefQos")) {
@@ -105,7 +107,7 @@ pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
     pcc.pccRuleId = pcc_j.at("pccRuleId");
     pcc.flowInformation = pcc_j.at("flowInfos").get<std::map<std::string, std::string>>();  // map?
 
-    pcc.qosId = "default";  // ???????
+    pcc.qosId = "defaultQos";
     pcc.precedence = pcc_j.at("precedence");
     if (pcc_j.contains("refQosData")) {
         pcc.qosId = pcc_j.at("refQosData");
@@ -122,14 +124,14 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
     // add default pcc rule if empty
 
     qos_flow flow;
-    flow.qosId = "default";
+    flow.qosId = "defaultQos";
     if (info.sessRule != std::nullopt && info.sessRule->authSessFiveQi.has_value()) {
         flow.fiveQi = info.sessRule->authSessFiveQi.value();
     } else {
         flow.fiveQi = info.ueProfile.suscribedSessFiveQi;
     }
     for (const auto &pcc : pccRules_j) {
-        if (!pcc.contains("refQosData") || pcc.at("refQosData") == "default") {
+        if (!pcc.contains("refQosData") || pcc.at("refQosData") == "defaultQos") {
             flow.pccRules.push_back(parse_pcc_rule(pcc));
         }
     }

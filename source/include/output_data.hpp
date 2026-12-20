@@ -6,17 +6,13 @@
 
 namespace output {
 
-namespace {
+enum class interface { ACCESS, CORE };
 
-enum interface { ACCESS, CORE };
+enum class apply_action { DROP, FORW };
 
-enum apply_action { DROP, FORW };
+enum class measurment_method { VOLUME };
 
-enum measurment_method { VOLUME };
-
-enum reporting_triggers { VOLQU, VOLTH };
-
-};  // namespace
+enum class reporting_triggers { VOLQU, VOLTH };
 
 struct pdi_s {
     interface sourceInterface;
@@ -51,8 +47,8 @@ struct far {
 
 struct qer {
     uint8_t qerId;
-    std::optional<uint64_t> mbr;
-    std::optional<uint64_t> gbr;
+    std::optional<input::bitrate> mbr;
+    std::optional<input::bitrate> gbr;
     std::optional<uint8_t> qfi;
     std::optional<uint8_t> fiveQi;
 
