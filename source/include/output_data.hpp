@@ -4,6 +4,7 @@
 
 #include <string>
 
+#include <fmt/color.h>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
@@ -22,7 +23,7 @@ struct pdi_s {
     std::optional<input::f_teid> localFTeid;  // flags???
     std::optional<std::string> dnn;           // optional???
     std::string ueIpAddress;
-    std::string flowDescription;
+    std::vector<std::string> flowDescriptions;
 
     std::optional<uint8_t> qfi;
 };

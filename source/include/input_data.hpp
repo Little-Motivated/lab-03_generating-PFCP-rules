@@ -13,9 +13,14 @@
 
 namespace input {
 
+struct flow_information {
+    std::string flowDescription;
+    std::optional<std::string> flowDirection;
+};
+
 struct bitrate {
-    uint64_t ul;  // здесь int, в json string
-    uint64_t dl;  // здесь int, в json string
+    double ul;
+    double dl;
 };
 
 struct f_teid {
@@ -42,7 +47,7 @@ struct sess_rule {
 
 struct pcc_rule {
     std::string pccRuleId;
-    std::map<std::string, std::string> flowInformation;
+    std::vector<flow_information> flowInformation;
     std::string qosId;
     std::string chgId;
     uint8_t precedence;
@@ -66,7 +71,7 @@ struct charging_info {
     };
 
     // chgType
-    std::string chgId;
+    std::string chgId;  // optional
     uint32_t rgId;
     std::optional<uint64_t> quota;
     std::optional<uint64_t> threshold;

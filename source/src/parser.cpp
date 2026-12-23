@@ -19,57 +19,43 @@ uint8_t get_unique_qfi() {
     return qfi;
 }
 
-std::optional<uint64_t> bitrate_to_int(const std::string bitrate) {
-    char part = 1;
-    uint64_t value;
-    std::string measure_unit = "";
-    for (const auto &c : bitrate) {
-        if (part == 1) {
-            if (std::isdigit(c)) {
-                value *= 10;
-                value += c - '0';
-            } else if (c == ' ') {
-                part = 2;
-            } else {
-                return std::nullopt;
-            }
-        } else if (part == 2) {
-            if (std::isalpha(c)) {
-                measure_unit += c;
-            } else {
-                return std::nullopt;
-            }
-        }
+double bitrate_to_double(const std::string bitrate) {
+    std::size_t idx;
+    double val;
+    try {
+        val = std::stod(bitrate, &idx);
+    } catch (std::exception &e) {
+        throw std::runtime_error(fmt::format("Invalid bitrate: '{}'", bitrate));
     }
-    uint64_t multiply;
+
+    std::size_t measure_unit_pos = bitrate.find_first_not_of(' ', idx);
+    std::string measure_unit = (measure_unit_pos == std::string::npos) ? "" : bitrate.substr(idx);
     if (measure_unit == "bps") {
-        multiply = 1ll;
-    } else if (measure_unit == "Kbps") {
-        multiply = 1ll << 10;
+        val /= 1000;
     } else if (measure_unit == "Mbps") {
-        multiply = 1ll << 20;
+        val *= 1e3;
     } else if (measure_unit == "Gbps") {
-        multiply = 1ll << 30;
+        val *= 1e6;
     } else if (measure_unit == "Tbps") {
-        multiply = 1ll << 40;
-    } else {
-        return std::nullopt;
+        val *= 1e9;
     }
-    return value * multiply;
+    return val;
 }
 
-void parse_ue_profile(pdu_session_info &info, nlohmann::json const &json) {
+void parse_ue_profile(pdu_session_info &info, const nlohmann::json &json) {
     const auto &smData_j = json.at("smData");
     info.ueProfile.dnn = smData_j.at("dnn");
-    info.ueProfile.subscribedSessAmbr.ul = smData_j.at("sessionAmbr").at("uplink");
-    info.ueProfile.subscribedSessAmbr.dl = smData_j.at("sessionAmbr").at("downlink");
+    info.ueProfile.subscribedSessAmbr.ul =
+        bitrate_to_double(smData_j.at("sessionAmbr").at("uplink"));
+    info.ueProfile.subscribedSessAmbr.dl =
+        bitrate_to_double(smData_j.at("sessionAmbr").at("downlink"));
     info.ueProfile.suscribedSessFiveQi = smData_j.at("qosProfile").at("5qi");
     if (smData_j.contains("staticIpAddress")) {
         info.ueProfile.staticIpAddress = smData_j.at("staticIpAddress");
     }
 }
 
-void parse_gnb_info(pdu_session_info &info, nlohmann::json const &json) {
+void parse_gnb_info(pdu_session_info &info, const nlohmann::json &json) {
     const auto &gnbInfo_j = json.at("gnbInfo");
     f_teid data;
     data.teid = gnbInfo_j.at("gtpTeid").get<uint32_t>();
@@ -77,7 +63,7 @@ void parse_gnb_info(pdu_session_info &info, nlohmann::json const &json) {
     info.gnbInfo = data;
 }
 
-void parse_up_info(pdu_session_info &info, nlohmann::json const &json) {
+void parse_up_info(pdu_session_info &info, const nlohmann::json &json) {
     const auto &uplaneInfo_j = json.at("uplaneInfo");
     up_info up;
     up.upFteid.teid = uplaneInfo_j.at("upTeid").get<uint32_t>();
@@ -88,12 +74,14 @@ void parse_up_info(pdu_session_info &info, nlohmann::json const &json) {
     info.upInfo = up;
 }
 
-void parse_sess_rule(pdu_session_info &info, nlohmann::json const &json) {
+void parse_sess_rule(pdu_session_info &info, const nlohmann::json &json) {
     const auto &sessRule_j = json.at("smPolicyDecision").at("sessRule");
     sess_rule data;
     if (sessRule_j.contains("authSessAmbr")) {
-        data.authSessionAmbr->ul = sessRule_j.at("authSessAmbr").at("uplink");
-        data.authSessionAmbr->dl = sessRule_j.at("authSessAmbr").at("downlink");
+        input::bitrate br{};
+        br.ul = bitrate_to_double(sessRule_j.at("authSessAmbr").at("uplink"));
+        br.dl = bitrate_to_double(sessRule_j.at("authSessAmbr").at("downlink"));
+        data.authSessionAmbr = br;
         info.sessRule = data;
     }
     if (sessRule_j.contains("authDefQos")) {
@@ -102,11 +90,19 @@ void parse_sess_rule(pdu_session_info &info, nlohmann::json const &json) {
     }
 }
 
-pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
+pcc_rule parse_pcc_rule(const nlohmann::json &pcc_j) {
     pcc_rule pcc;
     pcc.pccRuleId = pcc_j.at("pccRuleId");
-    pcc.flowInformation = pcc_j.at("flowInfos").get<std::map<std::string, std::string>>();  // map?
-
+    if (pcc_j.contains("flowInfos")) {
+        for (const auto &info : pcc_j["flowInfos"]) {
+            input::flow_information flow_info{};
+            flow_info.flowDescription = info["flowDescription"];
+            if (info.contains("flowDirection")) {
+                flow_info.flowDirection = info["flowDirection"];
+            }
+            pcc.flowInformation.push_back(flow_info);
+        }
+    }
     pcc.qosId = "defaultQos";
     pcc.precedence = pcc_j.at("precedence");
     if (pcc_j.contains("refQosData")) {
@@ -115,10 +111,11 @@ pcc_rule parse_pcc_rule(nlohmann::json const &pcc_j) {
     if (pcc_j.contains("refChgData")) {  // проблема, если не заполнено?
         pcc.chgId = pcc_j.at("refChgData");
     }
+
     return pcc;
 }
 
-void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
+void parse_qos_flows(pdu_session_info &info, const nlohmann::json &json) {
     const auto &qosDecs_j = json.at("smPolicyDecision").at("qosDecs");
     const auto &pccRules_j = json.at("smPolicyDecision").at("pccRules");
     // add default pcc rule if empty
@@ -145,24 +142,19 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
         }
         if (qos.contains("mbr")) {
             bitrate br;
-            auto ul = bitrate_to_int(qos.at("uplink"));
-            auto dl = bitrate_to_int(qos.at("downlink"));
-            if (!ul.has_value() || !dl.has_value()) {
-                throw std::runtime_error("Incorrect bitrate format");
-            }
-            br.ul = ul.value();
-            br.dl = dl.value();
+            br.ul = bitrate_to_double(qos.at("mbr").at("uplink"));
+            br.dl = bitrate_to_double(qos.at("gbr").at("downlink"));
             flow.mbr = br;
         }
         if (qos.contains("gbr")) {
             bitrate br;
-            br.ul = qos.at("uplink");
-            br.dl = qos.at("downlink");
+            br.ul = bitrate_to_double(qos.at("mbr").at("uplink"));
+            br.dl = bitrate_to_double(qos.at("gbr").at("downlink"));
             flow.gbr = br;
         }
 
         for (const auto &pcc : pccRules_j) {
-            if (pcc.at("refQosData") == flow.qosId) {
+            if (pcc.contains("refQosData") && pcc.at("refQosData") == flow.qosId) {
                 flow.pccRules.push_back(parse_pcc_rule(pcc));
             }
         }
@@ -171,8 +163,12 @@ void parse_qos_flows(pdu_session_info &info, nlohmann::json const &json) {
     }
 }
 
-void parse_charge_infos(pdu_session_info &info, nlohmann::json const &json) {
-    const auto &chgDecs_j = json.at("chgDecs");  // Not exist?
+void parse_charge_infos(pdu_session_info &info, const nlohmann::json &json) {
+    if (!json.at("smPolicyDecision").contains("chgDecs")) {  // smPolicyDecision exist?
+        fmt::println("[INFO] There is no 'chgDecs' in smPolicyDesicion");
+        return;
+    }
+    const auto &chgDecs_j = json.at("smPolicyDecision").at("chgDecs");  // Not exist?
     const auto &multipleUnitInfo_j = json.at("multipleUnitInfo");
 
     char flag;
@@ -216,7 +212,7 @@ void parse_charge_infos(pdu_session_info &info, nlohmann::json const &json) {
 }  // namespace
 
 // Почему const&?
-std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::json const &json) {
+std::expected<pdu_session_info, std::string> parse_pdu_session_info(const nlohmann::json &json) {
     pdu_session_info info;
 
     try {
@@ -239,7 +235,7 @@ std::expected<pdu_session_info, std::string> parse_pdu_session_info(nlohmann::js
         fmt::println("[INFO] Charge infos processing complete");
 
     } catch (nlohmann::detail::out_of_range &e) {
-        fmt::println(stderr, "[WARN] parse_pdu_session_info: {}", e.what());
+        fmt::println(stderr, fg(fmt::color::red), "[WARN] parse_pdu_session_info: {}", e.what());
         return std::unexpected("Incorrect config format");
     } catch (std::runtime_error &e) {
         return std::unexpected(e.what());

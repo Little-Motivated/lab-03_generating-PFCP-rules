@@ -25,7 +25,8 @@ public:
     };
     IdGenerator();
 
-    std::optional<uint8_t> getId(std::string ruleId, rule_type_e ruleType);
+    std::optional<uint8_t> createId(std::string ruleId, rule_type_e ruleType);
+    std::optional<uint8_t> getId(std::string ruleId, rule_type_e ruleType) const;
 
 private:
     uint8_t curPdrId = 0;
@@ -40,7 +41,7 @@ class PfcpRulesGenerator {
 public:
     PfcpRulesGenerator() = default;
 
-    std::expected<void, std::string> run(input::pdu_session_info const &);
+    std::expected<void, std::string> run(const input::pdu_session_info &);
 
     std::vector<output::pdr> const &getPdrs() const {
         return m_pdrs;
@@ -59,10 +60,17 @@ public:
     }
 
 private:
-    std::expected<void, std::string> generatePdrs(input::pdu_session_info const &info);
-    std::expected<void, std::string> generateFars(input::pdu_session_info const &info);
-    std::expected<void, std::string> generateQers(input::pdu_session_info const &info);
-    std::expected<void, std::string> generateUrrs(input::pdu_session_info const &info);
+    std::expected<void, std::string> generatePdrs(const input::pdu_session_info &info);
+    std::expected<void, std::string> generateFars(const input::pdu_session_info &info);
+    std::expected<void, std::string> generateQers(const input::pdu_session_info &info);
+    std::expected<void, std::string> generateUrrs(const input::pdu_session_info &info);
+
+    /*std::expected<output::pdr, std::string> generateUlPdr(const input::pdu_session_info &info,
+                                                          const input::qos_flow &qosFlow,
+                                                          const input::pcc_rule &pcc);*/
+    std::expected<output::pdr, std::string> generatePdr(const input::pdu_session_info &info,
+                                                        const input::qos_flow &qosFlow,
+                                                        const input::pcc_rule &pcc, bool ul);
 
     IdGenerator id_generator;
     std::vector<output::pdr> m_pdrs;

@@ -20,7 +20,7 @@ std::optional<std::string> parse_path_to_config(int argc, char *argv[]) {
 int main(int argc, char **argv) {
     auto const configPath = parse_path_to_config(argc, argv);
     if (!configPath.has_value()) {
-        fmt::println(stderr, "[ERROR] Path to config file is not provided");
+        fmt::println(stderr, fg(fmt::color::red), "[ERROR] Path to config file is not provided");
         return -1;
     }
 
@@ -31,33 +31,34 @@ int main(int argc, char **argv) {
 
     auto const pduSessionInfo = input::parse_pdu_session_info(configJson);
     if (!pduSessionInfo.has_value()) {
-        fmt::println(stderr, "[ERROR] Error while parsing input config: {}",
+        fmt::println(stderr, fg(fmt::color::red), "[ERROR] Error while parsing input config: {}",
                      pduSessionInfo.error());
         return -1;
     }
 
     pfcp::PfcpRulesGenerator generator;
-    if (auto const res = generator.run(pduSessionInfo.value()); !res.has_value()) {
-        std::cerr << "Failed to generate PFCP rules: " << res.error() << std::endl;
+    if (const auto res = generator.run(pduSessionInfo.value()); !res.has_value()) {
+        fmt::println(stderr, fg(fmt::color::red), "[ERROR] Failed to generate PFCP rules: {}",
+                     res.error());
         return -1;
     }
 
-    std::cout << "Generated PFCP rules:" << std::endl;
-    std::cout << "    PDRs:" << std::endl;
-    for (auto const &pdr : generator.getPdrs()) {
-        std::cout << "        " << pdr.print() << std::endl;
+    fmt::println(fmt::emphasis::bold, "Generated PFCP rules:");
+    fmt::println(fmt::emphasis::bold | fg(fmt::color::dark_cyan), "PDRs:");
+    for (const auto &pdr : generator.getPdrs()) {
+        fmt::println("{}\n", pdr.print());
     }
-    std::cout << "    FARs:" << std::endl;
-    for (auto const &far : generator.getFars()) {
-        std::cout << "        " << far.print() << std::endl;
+    fmt::println(fmt::emphasis::bold | fg(fmt::color::dark_cyan), "FARs:");
+    for (const auto &far : generator.getFars()) {
+        fmt::println("{}\n", far.print());
     }
-    std::cout << "    QERs:" << std::endl;
-    for (auto const &qer : generator.getQers()) {
-        std::cout << "        " << qer.print() << std::endl;
+    fmt::println(fmt::emphasis::bold | fg(fmt::color::dark_cyan), "QERs:");
+    for (const auto &qer : generator.getQers()) {
+        fmt::println("{}\n", qer.print());
     }
-    std::cout << "    URRs:" << std::endl;
-    for (auto const &urr : generator.getUrrs()) {
-        std::cout << "        " << urr.print() << std::endl;
+    fmt::println(fmt::emphasis::bold | fg(fmt::color::dark_cyan), "URRs:");
+    for (const auto &urr : generator.getUrrs()) {
+        fmt::println("{}\n", urr.print());
     }
 
     return 0;

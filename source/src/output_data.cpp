@@ -52,7 +52,7 @@ std::string reporting_triggers_to_string(const reporting_triggers &t) {
 std::string fteid_to_string(const std::optional<input::f_teid> &f) {
     std::string fteid = f ? fmt::format("\n"
                                         "    teid: {}\n"
-                                        "    ipAddress: {}\n",
+                                        "    ipAddress: {}",
                                         f.value().teid, f.value().ipAddress)
                           : "-";
     return fteid;
@@ -65,20 +65,22 @@ template <typename T> std::string opt_to_string(const std::optional<T> &opt) {
     return fmt::format("{}", opt.value());
 }
 
-template <typename T> std::string vec_to_string(const std::vector<T> &v) {
+//////
+/*template <typename T> std::string vec_to_string(const std::vector<T> &v) {
     std::string s = "";
     for (const auto &i : v) {
         s += fmt::format("{} ", i);
     }
     return s;
-}
+}*/
 
 std::string bitrate_to_string(const std::optional<input::bitrate> &br) {
     if (!br.has_value()) {
         return "-";
     }
-    return fmt::format("  ul: {}\n"
-                       "  dl: {}\n",
+    return fmt::format("\n"
+                       "  ul: {}\n"
+                       "  dl: {}",
                        br.value().ul, br.value().dl);
 }
 
@@ -87,21 +89,20 @@ std::string bitrate_to_string(const std::optional<input::bitrate> &br) {
 std::string pdr::print() const {
     std::string fteid = fteid_to_string(pdi.localFTeid);
 
-    std::string s =
-        fmt::format("pdrId: {}\n"
-                    "precedence: {}\n"
-                    "  sourceInterface: {}\n"
-                    "  localFTeid: {}\n"
-                    "  DNN: {}\n"
-                    "  ueIpAddress: {}\n"
-                    "  flowDescription: {}\n"
-                    "  qfi: {}\n"
-                    "farId: {}\n"
-                    "qerIds: {}\n"
-                    "urrId: {}",
-                    pdrId, precedence, interface_to_string(pdi.sourceInterface), fteid,
-                    opt_to_string(pdi.dnn), pdi.ueIpAddress, pdi.flowDescription,
-                    opt_to_string(pdi.qfi), farId, vec_to_string(qerIds), urrId);  // qer ids???
+    std::string s = fmt::format("pdrId: {}\n"
+                                "precedence: {}\n"
+                                "  sourceInterface: {}\n"
+                                "  localFTeid: {}\n"
+                                "  DNN: {}\n"
+                                "  ueIpAddress: {}\n"
+                                "  flowDescriptions: {}\n"
+                                "  qfi: {}\n"
+                                "farId: {}\n"
+                                "qerIds: {}\n"
+                                "urrId: {}",
+                                pdrId, precedence, interface_to_string(pdi.sourceInterface), fteid,
+                                opt_to_string(pdi.dnn), pdi.ueIpAddress, pdi.flowDescriptions,
+                                opt_to_string(pdi.qfi), farId, qerIds, urrId);
     return s;
 }
 
