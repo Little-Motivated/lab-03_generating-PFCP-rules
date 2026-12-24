@@ -14,7 +14,6 @@ struct pdu_session_info;
 
 namespace pfcp {
 
-// class can be modified (if needed) or deleted (if not needed at all)
 class IdGenerator {
 public:
     enum class rule_type_e : uint8_t {
@@ -65,9 +64,6 @@ private:
     std::expected<void, std::string> generateQers(const input::pdu_session_info &info);
     std::expected<void, std::string> generateUrrs(const input::pdu_session_info &info);
 
-    /*std::expected<output::pdr, std::string> generateUlPdr(const input::pdu_session_info &info,
-                                                          const input::qos_flow &qosFlow,
-                                                          const input::pcc_rule &pcc);*/
     std::expected<output::pdr, std::string> generatePdr(const input::pdu_session_info &info,
                                                         const input::qos_flow &qosFlow,
                                                         const input::pcc_rule &pcc, bool ul);

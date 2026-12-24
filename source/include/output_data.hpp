@@ -21,7 +21,7 @@ enum class reporting_triggers { VOLQU, VOLTH };
 struct pdi_s {
     interface sourceInterface;
     std::optional<input::f_teid> localFTeid;  // flags???
-    std::optional<std::string> dnn;           // optional???
+    std::optional<std::string> dnn;
     std::string ueIpAddress;
     std::vector<std::string> flowDescriptions;
 

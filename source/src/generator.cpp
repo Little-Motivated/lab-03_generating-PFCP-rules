@@ -12,8 +12,7 @@ IdGenerator::IdGenerator() {
     curIds[rule_type_e::URR] = 0;
 }
 
-std::optional<uint8_t> IdGenerator::createId(std::string ruleId,
-                                             rule_type_e ruleType) {  // string_view?
+std::optional<uint8_t> IdGenerator::createId(std::string ruleId, rule_type_e ruleType) {
     if (ids.contains(ruleId)) {
         return ids[ruleId];
     }
@@ -108,7 +107,7 @@ PfcpRulesGenerator::generatePdr(const input::pdu_session_info &info, const input
 
     id = id_generator.getId(pcc.qosId, IdGenerator::rule_type_e::QER);
     if (!id) {
-        return std::unexpected("Can't get QER ID");  // Пустой qosId
+        return std::unexpected("Can't get QER ID");
     }
     pdr.qerIds.push_back(id.value());
 
@@ -202,22 +201,23 @@ PfcpRulesGenerator::generateFars(const input::pdu_session_info &info) {
 
 std::expected<void, std::string>
 PfcpRulesGenerator::generateQers(const input::pdu_session_info &info) {
-    output::qer defaultQer{};
+    /*output::qer defaultQer{};
     auto newId = id_generator.createId("sessAmbr", IdGenerator::rule_type_e::QER);
     if (!newId.has_value()) {
         return std::unexpected("Can't generate QER ID");
     }
     defaultQer.qerId = newId.value();
+    defaultQer.qfi =
     if (info.sessRule.has_value()) {
         defaultQer.mbr = info.sessRule->authSessionAmbr.value_or(info.ueProfile.subscribedSessAmbr);
     } else {
         defaultQer.mbr = info.ueProfile.subscribedSessAmbr;
     }
-    m_qers.push_back(defaultQer);
+    m_qers.push_back(defaultQer);*/
 
     for (const auto &flow : info.qosFlows) {
         output::qer qer{};
-        newId = id_generator.createId(flow.qosId, IdGenerator::rule_type_e::QER);
+        auto newId = id_generator.createId(flow.qosId, IdGenerator::rule_type_e::QER);
         if (!newId.has_value()) {
             return std::unexpected("Can't generate QER ID");
         }
@@ -233,7 +233,6 @@ PfcpRulesGenerator::generateQers(const input::pdu_session_info &info) {
 
 std::expected<void, std::string>
 PfcpRulesGenerator::generateUrrs(const input::pdu_session_info &info) {
-    // default???
     for (const auto &chg : info.chgInfos) {
         output::urr urr{};
         auto newId = id_generator.createId(chg.chgId, IdGenerator::rule_type_e::URR);

@@ -1,0 +1,102 @@
+{
+    "smData": {
+        "dnn": "base",
+        "qosProfile": {
+            "5qi": 10
+        },
+        "sessionAmbr": {
+            "uplink": "1 Gbps",
+            "downlink": "1 Gbps"
+        }
+    },
+    "smPolicyDecision": {
+        "sessRule": {
+            "sessRuleId": "sess1",
+            "authSessAmbr": {
+                "uplink": "1 Kbps",
+                "downlink": "1 Kbps"
+            },
+            "authDefQos": {
+                "5qi": 11
+            }
+        },
+        "qosDecs": [
+            {
+                "qosId": "qos1",
+                "qosFlowParams": {
+                    "5qi": 8
+                }
+            },
+            {
+                "qosId": "qos2",
+                "qosFlowParams": {
+                    "5qi": 9
+                }
+            },
+            {
+                "qosId": "qos3",
+                "qosFlowParams": {
+                    "5qi": 2
+                },
+                "mbr": {
+                    "uplink": "5 Kbps",
+                    "downlink": "5 Kbps"
+                },
+                "gbr": {
+                    "uplink": "3 Kbps",
+                    "downlink": "3 Kbps"
+                }
+            }
+        ],
+        "chgDecs": [
+            {
+                "chgId": "chg1",
+                "ratingGroup": 10
+            },
+            {
+                "chgId": "chg2",
+                "ratingGroup": 11
+            },
+            {
+                "chgId": "chg3",
+                "ratingGroup": 30
+            },
+            {
+                "chgId": "chgDefault",
+                "ratingGroup": 1
+            }
+        ]
+    },
+    "multipleUnitInfo": [
+        {
+            "rg": 10,
+            "trigger": "QUOTA_EXHAUSTED",
+            "quota": 300
+        },
+        {
+            "rg": 11,
+            "trigger": "QUOTA_THRESHOLD",
+            "threshold": 200
+        },
+        {
+            "rg": 30,
+            "trigger": "QUOTA_EXHAUSTED",
+            "quota": 1000,
+            "threshold": 800
+        },
+        {
+            "rg": 1,
+            "trigger": "QUOTA_THRESHOLD",
+            "threshold": 1000
+        }
+    ],
+    "uplaneInfo": {
+        "upfN3Address": "100.64.1.1",
+        "upTeid": 123,
+        "ueIpAddress": "10.0.0.10"
+    },
+    "gnbInfo": {
+        "gnbN3Address": "100.64.1.2",
+        "gtpTeid": 321
+    }
+}

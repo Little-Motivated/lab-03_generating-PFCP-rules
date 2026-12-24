@@ -60,7 +60,6 @@ struct qos_flow {
     std::optional<bitrate> mbr;
     std::optional<bitrate> gbr;
 
-    // keep qos flow data, not qosData directly! see explanation in .doc
     std::vector<pcc_rule> pccRules;
 };
 

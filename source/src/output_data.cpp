@@ -65,15 +65,6 @@ template <typename T> std::string opt_to_string(const std::optional<T> &opt) {
     return fmt::format("{}", opt.value());
 }
 
-//////
-/*template <typename T> std::string vec_to_string(const std::vector<T> &v) {
-    std::string s = "";
-    for (const auto &i : v) {
-        s += fmt::format("{} ", i);
-    }
-    return s;
-}*/
-
 std::string bitrate_to_string(const std::optional<input::bitrate> &br) {
     if (!br.has_value()) {
         return "-";

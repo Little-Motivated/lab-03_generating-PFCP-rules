@@ -7,13 +7,10 @@ namespace input {
 
 namespace {
 
-const std::string defaultQosId = "defaultQos";  ///////////
-
 uint8_t get_unique_qfi() {
     static uint8_t qfi = 0;
     qfi++;
     if (qfi == 0) {
-        // fmt::println(stderr, "get_unique_qfi: Too many qos flows");  /////////////
         throw std::runtime_error("Too many qos flows");
     }
     return qfi;
@@ -29,7 +26,8 @@ double bitrate_to_double(const std::string bitrate) {
     }
 
     std::size_t measure_unit_pos = bitrate.find_first_not_of(' ', idx);
-    std::string measure_unit = (measure_unit_pos == std::string::npos) ? "" : bitrate.substr(idx);
+    std::string measure_unit =
+        (measure_unit_pos == std::string::npos) ? "" : bitrate.substr(measure_unit_pos);
     if (measure_unit == "bps") {
         val /= 1000;
     } else if (measure_unit == "Mbps") {
@@ -108,7 +106,7 @@ pcc_rule parse_pcc_rule(const nlohmann::json &pcc_j) {
     if (pcc_j.contains("refQosData")) {
         pcc.qosId = pcc_j.at("refQosData");
     }
-    if (pcc_j.contains("refChgData")) {  // проблема, если не заполнено?
+    if (pcc_j.contains("refChgData")) {
         pcc.chgId = pcc_j.at("refChgData");
     }
 
@@ -117,25 +115,33 @@ pcc_rule parse_pcc_rule(const nlohmann::json &pcc_j) {
 
 void parse_qos_flows(pdu_session_info &info, const nlohmann::json &json) {
     const auto &qosDecs_j = json.at("smPolicyDecision").at("qosDecs");
-    const auto &pccRules_j = json.at("smPolicyDecision").at("pccRules");
-    // add default pcc rule if empty
+    const auto &pccRules_j = json.at("smPolicyDecision").contains("pccRules")
+                                 ? json.at("smPolicyDecision").at("pccRules")
+                                 : nlohmann::json{};
 
-    qos_flow flow;
-    flow.qosId = "defaultQos";
-    if (info.sessRule != std::nullopt && info.sessRule->authSessFiveQi.has_value()) {
-        flow.fiveQi = info.sessRule->authSessFiveQi.value();
+    qos_flow defaultFlow;
+    defaultFlow.qosId = "defaultQos";
+    if (info.sessRule && info.sessRule->authSessFiveQi.has_value()) {
+        defaultFlow.fiveQi = info.sessRule->authSessFiveQi.value();
     } else {
-        flow.fiveQi = info.ueProfile.suscribedSessFiveQi;
+        defaultFlow.fiveQi = info.ueProfile.suscribedSessFiveQi;
+    }
+    if (info.sessRule.has_value()) {
+        defaultFlow.mbr =
+            info.sessRule->authSessionAmbr.value_or(info.ueProfile.subscribedSessAmbr);
+    } else {
+        defaultFlow.mbr = info.ueProfile.subscribedSessAmbr;
     }
     for (const auto &pcc : pccRules_j) {
         if (!pcc.contains("refQosData") || pcc.at("refQosData") == "defaultQos") {
-            flow.pccRules.push_back(parse_pcc_rule(pcc));
+            defaultFlow.pccRules.push_back(parse_pcc_rule(pcc));
         }
     }
-    flow.qfi = get_unique_qfi();
-    info.qosFlows.push_back(flow);
+    defaultFlow.qfi = get_unique_qfi();
+    info.qosFlows.push_back(defaultFlow);
 
     for (const auto &qos : qosDecs_j) {
+        qos_flow flow{};
         flow.qosId = qos.at("qosId");
         if (qos.contains("qosFlowParams")) {
             flow.fiveQi = qos.at("qosFlowParams").at("5qi").get<uint8_t>();
@@ -143,12 +149,12 @@ void parse_qos_flows(pdu_session_info &info, const nlohmann::json &json) {
         if (qos.contains("mbr")) {
             bitrate br;
             br.ul = bitrate_to_double(qos.at("mbr").at("uplink"));
-            br.dl = bitrate_to_double(qos.at("gbr").at("downlink"));
+            br.dl = bitrate_to_double(qos.at("mbr").at("downlink"));
             flow.mbr = br;
         }
         if (qos.contains("gbr")) {
             bitrate br;
-            br.ul = bitrate_to_double(qos.at("mbr").at("uplink"));
+            br.ul = bitrate_to_double(qos.at("gbr").at("uplink"));
             br.dl = bitrate_to_double(qos.at("gbr").at("downlink"));
             flow.gbr = br;
         }
@@ -164,10 +170,6 @@ void parse_qos_flows(pdu_session_info &info, const nlohmann::json &json) {
 }
 
 void parse_charge_infos(pdu_session_info &info, const nlohmann::json &json) {
-    if (!json.at("smPolicyDecision").contains("chgDecs")) {  // smPolicyDecision exist?
-        fmt::println("[INFO] There is no 'chgDecs' in smPolicyDesicion");
-        return;
-    }
     const auto &chgDecs_j = json.at("smPolicyDecision").at("chgDecs");  // Not exist?
     const auto &multipleUnitInfo_j = json.at("multipleUnitInfo");
 
@@ -211,7 +213,6 @@ void parse_charge_infos(pdu_session_info &info, const nlohmann::json &json) {
 
 }  // namespace
 
-// Почему const&?
 std::expected<pdu_session_info, std::string> parse_pdu_session_info(const nlohmann::json &json) {
     pdu_session_info info;
 
@@ -219,20 +220,49 @@ std::expected<pdu_session_info, std::string> parse_pdu_session_info(const nlohma
         parse_ue_profile(info, json);
         fmt::println("[INFO] UE profile processing complete");
 
-        parse_gnb_info(info, json);
-        fmt::println("[INFO] gNB info processing complete");
+        if (json.contains("gnbInfo")) {
+            parse_gnb_info(info, json);
+            fmt::println("[INFO] gNB info processing complete");
+        } else {
+            fmt::println("[INFO] Config does not contain gnbInfo");
+        }
 
-        parse_up_info(info, json);
-        fmt::println("[INFO] UP info processing complete");
+        if (json.contains("uplaneInfo")) {
+            parse_up_info(info, json);
+            fmt::println("[INFO] UP info processing complete");
+        } else {
+            fmt::println("[INFO] Config does not contain uplaneInfo");
+        }
 
-        parse_sess_rule(info, json);
-        fmt::println("[INFO] Sess rule processing complete");
+        if (!json.contains("smPolicyDecision")) {
+            fmt::println("[INFO] Config does not contain smPolicyDecision");
+            return info;  // Error???
+        }
 
-        parse_qos_flows(info, json);
-        fmt::println("[INFO] qos flows processing complete");
+        if (json.at("smPolicyDecision").contains("sessRule")) {
+            parse_sess_rule(info, json);
+            fmt::println("[INFO] Sess rule processing complete");
+        } else {
+            fmt::println("[INFO] Config does not contain sessRule");
+        }
 
-        parse_charge_infos(info, json);
-        fmt::println("[INFO] Charge infos processing complete");
+        if (!json.at("smPolicyDecision").contains("pccRules")) {
+            fmt::println("[INFO] Config does not contain pccRules");
+        }
+
+        if (json.at("smPolicyDecision").contains("qosDecs")) {
+            parse_qos_flows(info, json);
+            fmt::println("[INFO] Qos flows processing complete");
+        } else {
+            fmt::println("[INFO] Config does not contain qosDecs");
+        }
+
+        if (json.at("smPolicyDecision").contains("chgDecs")) {
+            parse_charge_infos(info, json);
+            fmt::println("[INFO] Charge infos processing complete");
+        } else {
+            fmt::println("[INFO] There is no 'chgDecs' in smPolicyDesicion");
+        }
 
     } catch (nlohmann::detail::out_of_range &e) {
         fmt::println(stderr, fg(fmt::color::red), "[WARN] parse_pdu_session_info: {}", e.what());

@@ -24,7 +24,6 @@ int main(int argc, char **argv) {
         return -1;
     }
 
-    // read config from file to this string
     std::ifstream config(configPath.value());
     nlohmann::json configJson = nlohmann::json::parse(config);
     fmt::println("[INFO] Config parsing complete");

@@ -1,0 +1,12 @@
+{
+    "smData": {
+        "dnn": "minimal",
+        "qosProfile": {
+            "5qi": 10
+        },
+        "sessionAmbr": {
+            "uplink": "1 Gbps",
+            "downlink": "1 Gbps"
+        }
+    }
+}
